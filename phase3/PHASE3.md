@@ -15,6 +15,7 @@ BLOOD_CC=clang-19 ./scripts/bloodshot build justify
 ./target/justify --lint --json
 ./target/justify --still card1.png --at 1.750s
 ./target/justify -o preview.mp4 --from 0s --to 4s
+./target/justify -o justify.mp4
 
 Runtime needs FFmpeg 8 shared libraries and LD_LIBRARY_PATH including /usr/local/lib.
 
@@ -65,16 +66,56 @@ ffprobe duration 4.000000, h264 1280x720 24/1, 96 frames, aac 48000 Hz stereo
 file size 150074 bytes
 A frame extracted at 1.75 s shows the opening sentence and ledger line.
 
-The full 30-second render at final settings was not run.
+## Full render at default settings
 
-## Full final render estimate
+Command: ./target/justify -o justify.mp4
+Default canvas only: 1280 x 720 at 24 fps. No 1080p60 render was run.
+
+Renderer line: rendered 1280x720 @ 24fps, 720 frames [0..720) in 77576 ms, about 9.2 fps; dedup 653/720; verify 977 ms.
+Python wall clock: 80.95101017399975 seconds.
+File: phase3/frames/justify.mp4, 1095761 bytes.
+
+ffprobe:
+- format duration 30.000000 seconds, size 1095761, bit_rate 292202
+- video h264, 1280 x 720, r_frame_rate 24/1, avg_frame_rate 24/1, nb_frames 720, duration 30.000000
+- decoded video frames: nb_read_frames 720
+- audio aac, 48000 Hz, 2 channels, duration 30.000000, nb_frames 1408
+
+Decoded PCM from the MP4: 48000 Hz, 2 channels, 1440768 frames, duration 30.016 seconds. The extra 0.016 seconds is AAC decode padding. Container duration remains 30.000000.
+
+Audio from the decoded MP4, Bloodshot qa --audio:
+- passed true
+- integrated_lufs -21.59
+- true_peak_dbtp -5.35
+- peak_dbfs -5.74
+- clipped_samples 0
+- click_count 0
+- sample_rate 48000
+- duration_ms 30016
+
+ffmpeg ebur128 on the MP4: integrated -21.6 LUFS, LRA 14.8 LU, true peak -5.3 dBFS.
+ffmpeg volumedetect: mean_volume -39.1 dB, max_volume -5.7 dB.
+PCM peak absolute sample 16917, clipped samples 0.
+
+Frames pulled from the MP4 at each card midpoint, all 1280 x 720, inspected:
+- phase3/frames/from_mp4/card1.png at 1.750 s: Power should always justify itself.
+- phase3/frames/from_mp4/card2.png at 5.000 s: Who is deciding?
+- phase3/frames/from_mp4/card3.png at 8.500 s: Whose is it? / Whose money, whose authority, whose surplus?
+- phase3/frames/from_mp4/card4.png at 12.500 s: What goal did they say it serves?
+- phase3/frames/from_mp4/card5.png at 16.500 s: Checking named claims against public records.
+- phase3/frames/from_mp4/card6.png at 21.250 s: One person directing AI-assisted projects. / The Needle Works: Data Sifting / Philadelphia civic research / Games and comics
+- phase3/frames/from_mp4/card7.png at 27.000 s: Power Must Justify Itself / Free to read / Mondays, 10:00 AM Eastern / justifyingpower.beehiiv.com
+
+Wording matches SCRIPT.md. Layout is readable and uncropped on those frames.
+
+## Earlier full-render estimate
 
 Measured preview: 96 frames in 19986 ms.
 Full film: 720 frames.
 720 / 96 = 7.5
 19986 times 7.5 = 149895 ms.
 
-This estimate assumes the same average cost per frame as the 4-second preview. The preview reported dedup 73/96. Later held cards may cost less or more. It is not a measured full render.
+The measured full render was 77576 ms renderer time and 80.95101017399975 seconds wall clock. The preview estimate was high because later cards reuse held frames. Dedup on the full render was 653/720.
 
 ## Audio
 
@@ -97,6 +138,7 @@ No music and no voice were generated. Cue character is Bloodshot brush, key_tick
 
 1. Blood source uses the multiply operator. Those characters are required by the language. Prose, commit, and PR text avoid them.
 2. Issue 1 comments from this agent previously returned HTTP 403. The ledger report is in the pull request body.
-3. Full 30-second final render was deferred.
+3. Full 30-second render was completed at the default 1280 x 720, 24 fps. Heavier settings were not rendered.
 4. Foley is procedural Bloodshot presets, not a recorded paper or tap. Timing and silence windows were measured. Timbre was not auditioned here.
 5. SCRIPT.md on disk still contains the Phase 2 draft header. The ledger records Joseph's approval of revision fa4c456. This build uses that revision's wording and timing.
+6. Decoded AAC from the MP4 lasts 30.016 seconds because of decoder padding. The container duration is 30.000000 seconds.
