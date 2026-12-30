@@ -1,0 +1,230 @@
+/// Power Must Justify Itself. Seven approved cards, ledger geometry, original foley only.
+/// Design grid: 1280 x 720 points at 1x. Layout scales from Stage.canvas so a later
+/// resolution change keeps the same framing. Timing follows SCRIPT.md revision fa4c456.
+namespace bloodshot.justify
+
+priv const DESIGN_W: f32 = 1280.0
+priv const DESIGN_H: f32 = 720.0
+priv const CHARCOAL: ui.Color = ui.Color.srgb(28u8, 30u8, 34u8, 1.0)
+priv const IVORY: ui.Color = ui.Color.srgb(242u8, 236u8, 220u8, 1.0)
+priv const WARM: ui.Color = ui.Color.srgb(214u8, 132u8, 72u8, 1.0)
+priv const MUTED: ui.Color = ui.Color.srgb(168u8, 164u8, 152u8, 1.0)
+
+priv const T0: u64 = 0
+priv const T1: u64 = 3500000000
+priv const T2: u64 = 6500000000
+priv const T3: u64 = 10500000000
+priv const T4: u64 = 14500000000
+priv const T5: u64 = 18500000000
+priv const T6: u64 = 24000000000
+priv const T_END: u64 = 30000000000
+
+priv fn sx(stage: bloodshot.Stage) -> f32 { stage.canvas.w / DESIGN_W }
+priv fn sy(stage: bloodshot.Stage) -> f32 { stage.canvas.h / DESIGN_H }
+
+priv fn X(stage: bloodshot.Stage, x: f32) -> f32 { x * sx(stage) }
+priv fn Y(stage: bloodshot.Stage, y: f32) -> f32 { y * sy(stage) }
+priv fn S(stage: bloodshot.Stage, v: f32) -> f32 { v * sy(stage) }
+
+priv fn panel(mut v: ui.View<bloodshot.PreviewMsg>, stage: bloodshot.Stage, key: str, x: f32, y: f32, w: f32, h: f32, fill: ui.Color) {
+    let rect = ui.Rect.new(X(stage, x), Y(stage, y), S(stage, w), S(stage, h))
+    let _ = bloodshot.draw_panel(mut v, key, rect, bloodshot.PanelSpec { fill: fill })
+}
+
+priv fn outline(mut v: ui.View<bloodshot.PreviewMsg>, stage: bloodshot.Stage, key: str, x: f32, y: f32, w: f32, h: f32, ink: ui.Color) {
+    panel(mut v, stage, "${key}t", x, y, w, 2.0, ink)
+    panel(mut v, stage, "${key}b", x, y + h - 2.0, w, 2.0, ink)
+    panel(mut v, stage, "${key}l", x, y, 2.0, h, ink)
+    panel(mut v, stage, "${key}r", x + w - 2.0, y, 2.0, h, ink)
+}
+
+priv fn put(mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, key: str, text: str, x: f32, y: f32, size: f32, face: u8, ink: ui.Color) {
+    bloodshot.draw_text(mut v, mut stage, key, text, bloodshot.TextSpec {
+        x: X(stage, x), y: Y(stage, y), size_pt: S(stage, size), face: face, ink: ink
+    })
+}
+
+priv fn center_x(width: f32) -> f32 { (DESIGN_W - width) * 0.5 }
+
+@derive(Copy)
+pub struct Rig {
+    pub open_w: f32
+    pub q1_w: f32
+    pub q2_w: f32
+    pub q2b_w: f32
+    pub q3_w: f32
+    pub check_w: f32
+    pub one_w: f32
+    pub needle_w: f32
+    pub civic_w: f32
+    pub games_w: f32
+    pub title_w: f32
+    pub free_w: f32
+    pub monday_w: f32
+    pub url_w: f32
+}
+
+impl bloodshot.Painter for Rig {
+    fn draw(r: Rig, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+        let t = sample.t_ns
+        let root_st = v.style(ui.Style { bg: .Some(CHARCOAL) })
+        v.stack("root", ui.Box { style: root_st, w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
+            if t < T1 {
+                let line_u = bloodshot.ramp(t, bloodshot.ms(100), bloodshot.ms(300))
+                put(mut v, mut stage, "open", "Power should always justify itself.", center_x(r.open_w), 300.0, 42.0, ui.FACE_MEDIUM, IVORY)
+                let line_w = if line_u < 0.04 { 24.0 } else { 640.0 * line_u }
+                panel(mut v, stage, "ledger", 320.0, 368.0, line_w, 3.0, IVORY)
+            } else if t < T2 {
+                let slide = bloodshot.ramp(t, T1, bloodshot.ms(400))
+                panel(mut v, stage, "ledger", 320.0, 400.0, 640.0, 3.0, MUTED)
+                panel(mut v, stage, "mark", 360.0 + 480.0 * slide, 352.0, 28.0, 28.0, WARM)
+                put(mut v, mut stage, "q1", "Who is deciding?", center_x(r.q1_w), 280.0, 48.0, ui.FACE_SEMIBOLD, WARM)
+            } else if t < T3 {
+                let sep = bloodshot.ramp(t, T2, bloodshot.ms(500))
+                panel(mut v, stage, "ledger", 320.0, 430.0, 640.0, 3.0, MUTED)
+                panel(mut v, stage, "s1", 520.0 - 90.0 * sep, 456.0, 22.0, 22.0, IVORY)
+                panel(mut v, stage, "s2", 629.0, 456.0 + 18.0 * sep, 22.0, 22.0, IVORY)
+                panel(mut v, stage, "s3", 738.0 + 90.0 * sep, 456.0, 22.0, 22.0, IVORY)
+                put(mut v, mut stage, "q2", "Whose is it?", center_x(r.q2_w), 230.0, 48.0, ui.FACE_SEMIBOLD, WARM)
+                put(mut v, mut stage, "q2b", "Whose money, whose authority, whose surplus?", center_x(r.q2b_w), 310.0, 28.0, ui.FACE_MEDIUM, IVORY)
+            } else if t < T4 {
+                let grow = bloodshot.ramp(t, T3, bloodshot.ms(500))
+                panel(mut v, stage, "s1", 430.0, 456.0, 22.0, 22.0, IVORY)
+                panel(mut v, stage, "s2", 520.0, 456.0, 22.0, 22.0, IVORY)
+                panel(mut v, stage, "s3", 610.0, 456.0, 22.0, 22.0, IVORY)
+                let lead_w = if grow < 0.04 { 12.0 } else { 220.0 * grow }
+                panel(mut v, stage, "lead", 632.0, 464.0, lead_w, 3.0, MUTED)
+                outline(mut v, stage, "box", 860.0, 420.0, 96.0, 96.0, IVORY)
+                put(mut v, mut stage, "q3", "What goal did they say it serves?", center_x(r.q3_w), 250.0, 40.0, ui.FACE_SEMIBOLD, WARM)
+            } else if t < T5 {
+                let slide = bloodshot.ramp(t, T4, bloodshot.ms(375))
+                panel(mut v, stage, "ledger", 280.0, 470.0, 720.0, 3.0, MUTED)
+                outline(mut v, stage, "d1", 300.0 + 20.0 * slide, 250.0, 120.0, 160.0, IVORY)
+                outline(mut v, stage, "d2", 460.0 + 12.0 * slide, 270.0, 120.0, 160.0, IVORY)
+                outline(mut v, stage, "d3", 620.0, 290.0, 120.0, 160.0, MUTED)
+                let accent_w = if slide < 0.04 { 12.0 } else { 80.0 * slide }
+                panel(mut v, stage, "accent", 760.0, 360.0, accent_w, 4.0, WARM)
+                put(mut v, mut stage, "check", "Checking named claims against public records.", center_x(r.check_w), 180.0, 32.0, ui.FACE_MEDIUM, IVORY)
+            } else if t < T6 {
+                outline(mut v, stage, "doc", 980.0, 300.0, 70.0, 90.0, MUTED)
+                panel(mut v, stage, "i1", 250.0, 300.0, 36.0, 36.0, WARM)
+                panel(mut v, stage, "i2", 250.0, 370.0, 36.0, 36.0, IVORY)
+                outline(mut v, stage, "i3", 250.0, 440.0, 36.0, 36.0, IVORY)
+                put(mut v, mut stage, "one", "One person directing AI-assisted projects.", center_x(r.one_w), 150.0, 34.0, ui.FACE_SEMIBOLD, IVORY)
+                put(mut v, mut stage, "n1", "The Needle Works: Data Sifting", 310.0, 300.0, 28.0, ui.FACE_MEDIUM, IVORY)
+                put(mut v, mut stage, "n2", "Philadelphia civic research", 310.0, 370.0, 28.0, ui.FACE_MEDIUM, IVORY)
+                put(mut v, mut stage, "n3", "Games and comics", 310.0, 440.0, 28.0, ui.FACE_MEDIUM, IVORY)
+            } else {
+                panel(mut v, stage, "ledger", 320.0, 430.0, 640.0, 3.0, IVORY)
+                put(mut v, mut stage, "title", "Power Must Justify Itself", center_x(r.title_w), 200.0, 46.0, ui.FACE_SEMIBOLD, IVORY)
+                put(mut v, mut stage, "free", "Free to read", center_x(r.free_w), 280.0, 30.0, ui.FACE_MEDIUM, IVORY)
+                put(mut v, mut stage, "mon", "Mondays, 10:00 AM Eastern", center_x(r.monday_w), 330.0, 30.0, ui.FACE_MEDIUM, IVORY)
+                put(mut v, mut stage, "url", "justifyingpower.beehiiv.com", center_x(r.url_w), 470.0, 32.0, ui.FACE_MEDIUM, WARM)
+            }
+        }
+    }
+}
+
+priv fn measure_rig() -> Rig needs { bloodshot.TextHost } {
+    Rig {
+        open_w: bloodshot.exact_advance("Power should always justify itself.", 42.0, ui.FACE_MEDIUM)
+        q1_w: bloodshot.exact_advance("Who is deciding?", 48.0, ui.FACE_SEMIBOLD)
+        q2_w: bloodshot.exact_advance("Whose is it?", 48.0, ui.FACE_SEMIBOLD)
+        q2b_w: bloodshot.exact_advance("Whose money, whose authority, whose surplus?", 28.0, ui.FACE_MEDIUM)
+        q3_w: bloodshot.exact_advance("What goal did they say it serves?", 40.0, ui.FACE_SEMIBOLD)
+        check_w: bloodshot.exact_advance("Checking named claims against public records.", 32.0, ui.FACE_MEDIUM)
+        one_w: bloodshot.exact_advance("One person directing AI-assisted projects.", 34.0, ui.FACE_SEMIBOLD)
+        needle_w: bloodshot.exact_advance("The Needle Works: Data Sifting", 28.0, ui.FACE_MEDIUM)
+        civic_w: bloodshot.exact_advance("Philadelphia civic research", 28.0, ui.FACE_MEDIUM)
+        games_w: bloodshot.exact_advance("Games and comics", 28.0, ui.FACE_MEDIUM)
+        title_w: bloodshot.exact_advance("Power Must Justify Itself", 46.0, ui.FACE_SEMIBOLD)
+        free_w: bloodshot.exact_advance("Free to read", 30.0, ui.FACE_MEDIUM)
+        monday_w: bloodshot.exact_advance("Mondays, 10:00 AM Eastern", 30.0, ui.FACE_MEDIUM)
+        url_w: bloodshot.exact_advance("justifyingpower.beehiiv.com", 32.0, ui.FACE_MEDIUM)
+    }
+}
+
+priv fn soundtrack(path: str) -> bloodshot.AudioClip needs { std.sys.Fs } fails { bloodshot.Error } {
+    let track = audio.sfx.Track.new(T_END, 48000u32)
+    track.brush(bloodshot.ms(100), 300.0, 1800.0, 0.0, 0.18)
+    track.key_tick(T1, 0.0, 0.22)
+    track.key_tick(T2, 0.0, 0.22)
+    track.key_tick(T3, 0.0, 0.22)
+    track.page_flip(T4, 0.0, 0.16)
+    track.brush(T5, 250.0, 1600.0, 0.0, 0.16)
+    bloodshot.write_wav_i16(path, track.master_clean(-21.5, -2.5))?
+    bloodshot.AudioClip.single(path)
+}
+
+priv fn build_scene(path: Option<str>) -> bloodshot.Scene<Rig> needs { std.sys.Fs, bloodshot.TextHost } fails { bloodshot.Error } {
+    let seq = bloodshot.Seq.new()
+    let _ = seq.beat("Open")
+    seq.seek(T1)
+    let _ = seq.beat("Who")
+    seq.seek(T2)
+    let _ = seq.beat("Whose")
+    seq.seek(T3)
+    let _ = seq.beat("Goal")
+    seq.seek(T4)
+    let _ = seq.beat("Records")
+    seq.seek(T5)
+    let _ = seq.beat("Work")
+    seq.seek(T6)
+    let _ = seq.beat("Close")
+    seq.seek(T_END)
+    let clips: Vec<bloodshot.AudioClip> = match path {
+        .Some(wav) => [soundtrack(wav)?]
+        .None => []
+    }
+    bloodshot.Scene<Rig> {
+        title: "Power Must Justify Itself"
+        duration_ns: T_END
+        tl: seq.compile_timeline()?
+        spec: bloodshot.CanvasSpec {
+            width_px: bloodshot.EvenPx(1280u32)
+            height_px: bloodshot.EvenPx(720u32)
+            fps: bloodshot.Fps(24u32)
+            scale: bloodshot.BackingScale.OneX
+            theme: ui.tokens.Theme.Dark
+            shutter_samples: bloodshot.SubSamples(1u8)
+            shutter_deg: bloodshot.ShutterDeg(180u16)
+        }
+        rig: measure_rig()
+        auto_glide: false
+        audio: clips
+        cuts: [T1, T2, T3, T4, T5, T6]
+        holds: [bloodshot.Span { start_ns: T6, end_ns: T_END }]
+    }
+}
+
+pub fn justify_scene() -> bloodshot.Scene<Rig> needs { std.sys.Fs, bloodshot.TextHost } fails { bloodshot.Error } {
+    build_scene(.Some("target/justify.wav"))?
+}
+
+/// Run the advertisement with explicit film CLI arguments.
+pub fn run(args: Vec<str>) -> u8 needs {
+    std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Stdio, std.sys.Clock,
+    ui.WindowHost, bloodshot.Host, bloodshot.TextHost
+} {
+    let params = try { bloodshot.FilmParams.parse(args)? } catch { u => return cli.report(u) }
+    try {
+        params.apply_cli_overrides()?
+        let .Some(opts) = params.finish()? else { return 0u8 }
+        if !opts.uses_audio() {
+            return bloodshot.run_scene_cli(build_scene(.None)?, opts)
+        }
+        let tmp_dir = std.sys.temp_dir()
+        let (pid, nonce) = std.sys.Fs.temp_seed("justify")
+        let wav = std.path.join_in(std.path.host_flavor(), tmp_dir, "bloodshot-justify-${pid}-${nonce}.wav")
+        defer { std.sys.Fs.remove(wav) ?? () }
+        bloodshot.run_scene_cli(build_scene(.Some(wav.clone()))?, opts)
+    } catch {
+        e => { std.sys.Stdio.eprintln("justify: ${e.detail}"); 1u8 }
+    }
+}
+
+pub fn main() -> u8 {
+    provide { bloodshot.FilmHost } {
+        run(std.os.args())
+    }
+}
